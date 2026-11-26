@@ -28,7 +28,7 @@
       const g = document.createElement('div'); g.id = 'pinGate';
       g.innerHTML = `<div class="bx"><img class="lg" src="/icons/icon-192.png" alt=""><h1>Cofre</h1><p>Digite seu PIN</p><div class="dots"></div><div class="kp">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-n="${n}">${n}</button>`).join('')}<button type="button" class="gh" data-x>Apagar</button><button type="button" data-n="0">0</button><button type="button" class="gh" data-ok>Entrar</button></div><div class="err"></div></div>`;
       const show = () => document.body.appendChild(g); document.body ? show() : document.addEventListener('DOMContentLoaded', show);
-      let v = ''; const LEN = 6;
+      let v = ''; const LEN = 4;
       const draw = () => { g.querySelector('.dots').innerHTML = Array.from({ length: LEN }, (_, i) => `<i class="${i < v.length ? 'on' : ''}"></i>`).join('') }; draw();
       const tryPin = async () => {
         if (!v) return; pin = v; g.querySelector('.err').textContent = '';

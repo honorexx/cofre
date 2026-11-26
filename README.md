@@ -12,7 +12,7 @@ Painel de finanças pessoais feito para o celular: saldo, lançamentos por categ
 
 | Nome | Para quê |
 |---|---|
-| `COFRE_PIN` | PIN de 6 dígitos pedido ao abrir o app |
+| `COFRE_PIN` | PIN de 4 dígitos pedido ao abrir o app |
 | `COFRE_SECRET` | texto aleatório usado no caminho do arquivo de dados |
 | `BLOB_READ_WRITE_TOKEN` | criado ao conectar um Blob store ao projeto |
 | `COFRE_SEED` | (opcional) JSON com os dados iniciais |
