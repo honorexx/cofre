@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cofre">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -548,6 +548,10 @@ html[data-theme="light"] body::after{display:none}
 }
 @media (max-width:360px){.grid4{grid-template-columns:1fr}.minis{grid-template-columns:1fr 1fr}}
 @media (hover:none){.cd:hover,.btn:hover,.addc:hover{transform:none}}
+/* iOS: o verso/frente do cartão não somem só com backface-visibility */
+.bk-f{transition:visibility 0s .2s}.bk.flip .bk-f{visibility:hidden}
+.bk-b{visibility:hidden;transition:visibility 0s .2s}.bk.flip .bk-b{visibility:visible}
+.bk-in{-webkit-transform-style:preserve-3d}
 /* app no celular: tela travada, sem arrastar para os lados nem zoom */
 html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
