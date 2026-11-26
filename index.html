@@ -426,6 +426,11 @@ html[data-theme="light"] body::after{display:none}
 .ccov{margin-bottom:12px}.ccov-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
 .ccr{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:var(--panel2);border:1px solid var(--line2)}
 .ccr-h{display:flex;align-items:center;gap:10px}.ccr-v{text-align:right;display:flex;flex-direction:column;gap:2px;flex:none}.ccr-v b{font-size:17px;font-weight:500}.ccr-v small,.ccr-l small{font-size:11.5px;color:var(--mute)}.ccr-l{display:flex;flex-direction:column;gap:5px}.ccr-l small b{color:var(--text);font-weight:500}
+.mais-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.mais-i{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:16px;border-radius:20px;background:var(--panel);border:1px solid var(--line);color:var(--text);font-size:15px;font-weight:500;text-align:left;min-height:96px}
+.mais-i svg{color:var(--accent)}.mais-i:active{transform:scale(.97)}
+.mais-l{display:flex;flex-direction:column;padding:6px}.mais-r{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:14px;color:var(--text);font-size:15px;text-align:left}.mais-r+.mais-r{border-top:1px solid var(--line2)}.mais-r svg{color:var(--mute)}
+.card.novo{padding-bottom:22px}
 .three{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
 .fatg{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-bottom:12px}
 .fat{display:flex;flex-direction:column;gap:14px}
@@ -1497,7 +1502,7 @@ function closeModal(){const g=++modalGen;M.to('#scrim',{opacity:0,duration:.15,o
 $('#scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeModal()});
 const mHead=(t,s)=>`<h3>${t}</h3>${s?`<div class="sub">${s}</div>`:'<div style="height:14px"></div>'}`;
 function confirmBox(t,s,btn,fn){openModal(mHead(esc(t),esc(s))+`<div class="act"><button class="btn" type="button" data-x>Cancelar</button><button class="btn p" type="button" id="cOk" style="background:var(--bad);border-color:var(--bad)">${esc(btn)}</button></div>`,m=>{$('[data-x]',m).onclick=closeModal;$('#cOk',m).onclick=()=>{closeModal();fn()}})}
-function after(msg,id,s){closeModal();closeDrawer();newId=id||null;(s||sfx.done)();toast(msg,1);refresh()}
+function after(msg,id,s){closeModal();closeDrawer();newId=id||null;(s||sfx.done)();toast(msg,1);if(view==='novo'){go(novoBack);return}refresh()}
 
 /* ===== transaction form (modal for new, drawer for edit) ===== */
 const nowHM=()=>{const d=new Date();return`${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -1539,7 +1544,7 @@ function txFormBind(r,t){const st={type:$('.tyS button.on',r).dataset.v,cat:t?.c
 /* ===== actions ===== */
 const needAcc=()=>{if(S.accounts.length)return true;toast('Crie uma conta primeiro');go('contas');return false};
 const ACT={
- new(pre){if(!needAcc())return;openModal(mHead('Novo lançamento','Saída, entrada ou transferência entre contas.')+txFormHTML(null,pre),m=>txFormBind(m,null))},
+ new(pre){if(!needAcc())return;if(mob()){novoPre=pre||null;if(view!=='novo')novoBack=view;if(view==='novo')refresh();else go('novo');return}openModal(mHead('Novo lançamento','Saída, entrada ou transferência entre contas.')+txFormHTML(null,pre),m=>txFormBind(m,null))},
  newday(){ACT.new({date:calSel||today()})},transfer(){if(S.accounts.length<2){toast('Crie uma segunda conta para transferir');return}ACT.new({type:'tr'})},
  adj(id){if(!needAcc())return;id=id||S.accounts[0].id;openModal(mHead('Atualizar saldo','Digite quanto tem na conta agora. A diferença entra como ajuste e não conta como gasto nem entrada.')+`<form id="af"><label class="fg"><span>Conta</span><select class="sel" id="aAcc">${S.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===id?'selected':''}>${esc(a.name)} · ${brl(accBal(a.id))}</option>`).join('')}</select></label><div class="amt"><span>R$</span><input id="aAmt" inputmode="decimal" autocomplete="off" aria-label="Saldo real"></div><div class="kf mono" id="aDiff">&nbsp;</div><div class="act"><button class="btn" type="button" data-x>Cancelar</button><button class="btn p" type="submit">${ic('check')}Atualizar</button></div></form>`,m=>{
   const diff=()=>{const v=parseBRL($('#aAmt').value),d=v-accBal($('#aAcc').value);$('#aDiff').textContent=isNaN(d)||Math.abs(d)<.005?'Sem diferença':`Diferença: ${d>0?'+':'−'} ${brl(Math.abs(d))}`};
@@ -1605,6 +1610,16 @@ addEventListener('resize',()=>slidePill($(`.nl[data-page="${view}"]`),true));
 document.fonts&&document.fonts.ready.then(()=>slidePill($(`.nl[data-page="${view}"]`),true));
 
 /* ===== demo ===== */
+/* ===== celular: novo lançamento e menu "Mais" como páginas (sem janelas por cima) ===== */
+let novoPre=null,novoBack='visao';
+TITLES.novo='Novo lançamento';TITLES.mais='Mais';
+PAGES.novo={html(){return`${head('Lançamento','Novo lançamento','Saída, entrada ou transferência entre contas.')}<div class="card novo" data-in id="novoBox">${txFormHTML(null,novoPre)}</div>`},
+ mount(p){const r=$('#novoBox',p);txFormBind(r,null);content.scrollTop=0;setTimeout(()=>{content.scrollTop=0},60);const x=$('[data-x]',r);if(x)x.onclick=()=>go(novoBack)}};
+PAGES.mais={html(){const items=NAV.filter(n=>n[1]&&!['visao','analise','lancamentos'].includes(n[0]));
+ return`${head('Cofre','Mais opções','')}<div class="mais-g" data-in>${items.map(n=>`<button type="button" class="mais-i" data-go="${n[0]}">${ic(n[2],22)}<span>${esc(n[1])}</span></button>`).join('')}</div>
+ <div class="card mais-l" data-in><button type="button" class="mais-r" data-m="theme">${ic(root.dataset.theme==='dark'?'sun':'moon',20)}<span>${root.dataset.theme==='dark'?'Tema claro':'Tema escuro'}</span></button><button type="button" class="mais-r" data-m="sound">${ic('vol',20)}<span>${soundOn?'Desligar sons':'Ligar sons'}</span></button>${window.cofreLogout?`<button type="button" class="mais-r" data-m="out">${ic('x',20)}<span>Sair (pedir PIN de novo)</span></button>`:''}</div>`},
+ mount(p){$('.mais-g',p).onclick=e=>{const b=e.target.closest('[data-go]');if(b){sfx.click();go(b.dataset.go)}};
+  $('.mais-l',p).onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;if(m==='theme'){toggleTheme(b);setTimeout(()=>refresh(),450)}else if(m==='sound'){$('#bSnd').click();refresh()}else if(m==='out')window.cofreLogout()}}};
 Object.assign(ACT,FAT_ACT);
 function startDemo(){
  demoBackup=JSON.parse(JSON.stringify(S));DEMO=true;let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -1642,7 +1657,7 @@ function endDemo(){DEMO=false;S=demoBackup||{accounts:[],cats:DEFAULT_CATS(),goa
 {const tb=$('#tabbar'),icons=['home','spark','list','dots'];let n=0;tb.innerHTML=tb.innerHTML.replace(/\$\{(\d)\}/g,(_,i)=>ic(icons[+i],20));$('#tbNew').innerHTML=ic('plus',22);
  const place=()=>{const on=$(`#tabbar [data-tb="${['visao','analise','lancamentos'].includes(view)?view:'mais'}"]`);$$('#tabbar [data-tb]').forEach(b=>b.classList.toggle('on',b===on));const ind=$('#tbInd');if(on){ind.style.width=on.offsetWidth-12+'px';ind.style.transform=`translateX(${on.offsetLeft+6}px)`}};
  const fab=$('#tbNew');let fabT=0;const openNew=()=>{const n=Date.now();if(n-fabT<500)return;fabT=n;try{ACT.new()}catch(err){toast('Erro: '+(err&&err.message||err))}};fab.addEventListener('touchend',e=>{e.preventDefault();openNew()},{passive:false});
- tb.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.click();if(b.id==='tbNew'){openNew();return}const k=b.dataset.tb;if(k==='mais'){sideOpen(true);return}go(k)};
+ tb.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.click();if(b.id==='tbNew'){openNew();return}const k=b.dataset.tb;if(k==='mais'){go('mais');return}go(k)};
  window.__tbPlace=place;addEventListener('resize',place);setTimeout(place,50)}
 /* ===== start ===== */
 loadLocal();
