@@ -552,6 +552,16 @@ html[data-theme="light"] body::after{display:none}
 .bk-f{transition:visibility 0s .2s}.bk.flip .bk-f{visibility:hidden}
 .bk-b{visibility:hidden;transition:visibility 0s .2s}.bk.flip .bk-b{visibility:visible}
 .bk-in{-webkit-transform-style:preserve-3d}
+/* celular: virar o cartão sem 3D (o 3D trava no iPhone) */
+@media (hover:none){
+ .bk{perspective:none}.bk-in{transform-style:flat;-webkit-transform-style:flat;transition:none!important;transform:none!important}
+ .bk-f,.bk-b{transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+ .bk-b{transform:scale(.96)!important;opacity:0}
+ .bk.flip .bk-f{opacity:0;transform:scale(.96)}
+ .bk.flip .bk-b{opacity:1;transform:none!important;transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s 0s}
+ .bk.flip .bk-f{transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+ .bk-f{transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s 0s}
+}
 /* app no celular: tela travada, sem arrastar para os lados nem zoom */
 html,body{max-width:100%;overflow-x:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{touch-action:pan-y;-webkit-tap-highlight-color:transparent}
@@ -1631,7 +1641,8 @@ function endDemo(){DEMO=false;S=demoBackup||{accounts:[],cats:DEFAULT_CATS(),goa
 /* ===== mobile tab bar ===== */
 {const tb=$('#tabbar'),icons=['home','spark','list','dots'];let n=0;tb.innerHTML=tb.innerHTML.replace(/\$\{(\d)\}/g,(_,i)=>ic(icons[+i],20));$('#tbNew').innerHTML=ic('plus',22);
  const place=()=>{const on=$(`#tabbar [data-tb="${['visao','analise','lancamentos'].includes(view)?view:'mais'}"]`);$$('#tabbar [data-tb]').forEach(b=>b.classList.toggle('on',b===on));const ind=$('#tbInd');if(on){ind.style.width=on.offsetWidth-12+'px';ind.style.transform=`translateX(${on.offsetLeft+6}px)`}};
- tb.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.click();if(b.id==='tbNew'){ACT.new();return}const k=b.dataset.tb;if(k==='mais'){sideOpen(true);return}go(k)};
+ const fab=$('#tbNew');let fabT=0;const openNew=()=>{const n=Date.now();if(n-fabT<500)return;fabT=n;try{ACT.new()}catch(err){toast('Erro: '+(err&&err.message||err))}};fab.addEventListener('touchend',e=>{e.preventDefault();openNew()},{passive:false});
+ tb.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx.click();if(b.id==='tbNew'){openNew();return}const k=b.dataset.tb;if(k==='mais'){sideOpen(true);return}go(k)};
  window.__tbPlace=place;addEventListener('resize',place);setTimeout(place,50)}
 /* ===== start ===== */
 loadLocal();

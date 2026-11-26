@@ -63,6 +63,9 @@
     }
   };
   window.claude = { use: async name => { if (name === 'db') { await ensurePin(); return db } if (name === 'user') return { id: async () => 'me' }; throw Object.assign(new Error('unsupported'), { code: 'unsupported' }) } };
+  const showErr = m => { try { let d = document.getElementById('cofreErr'); if (!d) { d = document.createElement('div'); d.id = 'cofreErr'; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9999;background:#b42318;color:#fff;font:13px/1.35 system-ui;padding:10px 12px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)'; d.onclick = () => d.remove(); document.body.appendChild(d) } d.textContent = 'Erro: ' + m + ' (toque para fechar e me mande um print)' } catch (e) {} };
+  addEventListener('error', e => showErr((e.message || 'desconhecido') + (e.lineno ? ' @' + e.lineno : '')));
+  addEventListener('unhandledrejection', e => showErr(String(e.reason && e.reason.message || e.reason)));
   window.cofreLogout = () => { lsSet(KEY, null); location.reload() };
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 })();
