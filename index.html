@@ -727,7 +727,8 @@ const hasData=()=>S.accounts.length>0||S.tx.length>0;
 const effTotal=t=>t.type==='in'?t.amount:t.type==='out'?-t.amount:t.type==='adj'?t.amount:0;
 function accEff(t,id){let v=0;if(t.type==='in'&&t.acc===id)v+=t.amount;else if(t.type==='out'&&t.acc===id)v-=t.amount;else if(t.type==='adj'&&t.acc===id)v+=t.amount;else if(t.type==='tr'){if(t.acc===id)v-=t.amount;if(t.to===id)v+=t.amount}return v}
 function accBal(id,upto){let v=accOf(id).initial||0;for(const t of S.tx){if(!t.paid||(upto&&t.date>upto))continue;v+=accEff(t,id)}return v}
-const totalBal=upto=>S.accounts.reduce((s,a)=>s+accBal(a.id,upto),0);
+const cashAccs=()=>S.accounts.filter(a=>a.kind!=='credito');
+const totalBal=upto=>cashAccs().reduce((s,a)=>s+accBal(a.id,upto),0);
 const inMonth=ym=>S.tx.filter(t=>ymOf(t.date)===ym);
 function monthSums(ym){let i=0,o=0,pi=0,po=0;for(const t of inMonth(ym)){if(t.type==='in'){i+=t.amount;if(!t.paid)pi+=t.amount}else if(t.type==='out'){o+=t.amount;if(!t.paid)po+=t.amount}}return{i,o,pi,po,net:i-o}}
 function byCat(ym,kind='out'){const m={};for(const t of inMonth(ym))if(t.type===kind)m[t.cat]=(m[t.cat]||0)+t.amount;return Object.entries(m).map(([id,v])=>({c:catOf(id),v})).sort((a,b)=>b.v-a.v)}
@@ -1221,7 +1222,7 @@ function cardFace(a,o={}){const b=bankOf(a),bal=accBal(a.id),kind=(KINDS.find(k=
    ${wallet?'<div class="bk-stitch"></div>':'<span class="bk-chip"></span>'}
    <div class="bk-num">${wallet?esc(a.name):`•••• &nbsp;•••• &nbsp;•••• &nbsp;${esc(a.last4||'0000')}`}</div>
    <div class="bk-bot"><div><small>Titular</small><b>${esc(a.holder||'Pedro Honorio')}</b></div><div><small>Tipo</small><b>${kind}</b></div></div></div>
-  <div class="bk-b"><div class="bk-top"><span class="bk-name">${esc(a.name)}</span><span style="opacity:.75;font-size:11px">toque para voltar</span></div><div class="bk-bal"><small>Saldo</small><b>${brl(bal)}</b></div>
+  <div class="bk-b"><div class="bk-top"><span class="bk-name">${esc(a.name)}</span><span style="opacity:.75;font-size:11px">toque para voltar</span></div>${a.kind==='credito'?`<div class="bk-bal"><small>Fatura de ${mN(fatOpen(a)).toLowerCase()}</small><b>${brl(fatOf(a,fatOpen(a)).v)}</b></div>`:`<div class="bk-bal"><small>Saldo</small><b>${brl(bal)}</b></div>`}
    <div class="bk-last">${last.length?last.map(t=>`<div><span>${esc(t.desc||catOf(t.cat).name)}</span><b>${accEff(t,a.id)>=0?'+':'−'} ${brl(Math.abs(accEff(t,a.id)))}</b></div>`).join(''):'<div><span>Sem movimentações</span></div>'}</div></div>
  </div></div>`}
 
@@ -1299,7 +1300,7 @@ PAGES.visao={html(){
  return`${head(`${cap(WDL[new Date().getDay()])}, ${new Date().getDate()} de ${MN[new Date().getMonth()]}`,`${greet()}, Pedro`,`${S2.days<=31?`Você recebe em ${S2.days} dia${S2.days>1?'s':''}. `:''}${nb?`${nb} conta${nb>1?'s':''} vence${nb>1?'m':''} nos próximos 7 dias.`:'Nenhuma conta vence nos próximos 7 dias.'}`,B('Relatório PDF','down','data-act="pdf"')+B('Novo lançamento','plus','data-act="new"','p'))}
  <div class="hero2">
   <div class="card cards-card" data-in><div class="ch"><div><h3>Cartões</h3><small>Arraste o de cima para o lado ou toque para virar</small></div><span class="link" data-go="contas">Todas</span></div>${stackHTML()}</div>
-  <div class="card" data-in><div class="ch" style="margin-bottom:6px"><div><h3>Saldo total</h3><small>${S.accounts.length} conta${S.accounts.length===1?'':'s'} · comparado ao início do mês</small></div><div class="seg" id="ovR">${[['1m','Mês'],['3m','3M'],['6m','6M']].map(([v,l])=>`<button type="button" data-v="${v}" class="${ovRange===v?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="card" data-in><div class="ch" style="margin-bottom:6px"><div><h3>Saldo total</h3><small>${cashAccs().length} conta${cashAccs().length===1?'':'s'} · comparado ao início do mês</small></div><div class="seg" id="ovR">${[['1m','Mês'],['3m','3M'],['6m','6M']].map(([v,l])=>`<button type="button" data-v="${v}" class="${ovRange===v?'on':''}">${l}</button>`).join('')}</div></div>
    <div class="balrow"><div><div class="kv big ${bal<0?'neg':''}" data-cnt="${bal}" data-k="ov-bal">${brl(bal)}</div><span class="chip ${dB>=0?'':'b'}">${dB>=0?'↗':'↘'} ${pct(Math.abs(dB))}</span></div>
     <div class="minis">${[['Hoje',sp.d],['Esta semana',sp.w],['Este mês',sp.m],['Este ano',sp.y]].map(([l,v],i)=>`<div><small>${l}</small><b data-cnt="${v}" data-f="brl0" data-k="sp${i}">${brl0(v)}</b></div>`).join('')}</div></div>
    <div class="chartw balbox" id="balBox"><svg></svg><div class="ttip"></div></div>
@@ -1339,7 +1340,7 @@ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim
 
 /* ===== contas: cartões grandes ===== */
 PAGES.contas={html(){const tb=totalBal();
- return`${head('Dinheiro','Contas e cartões',`<b>${brl(tb)}</b> em ${S.accounts.length} conta${S.accounts.length===1?'':'s'}. Toque num cartão para virar e ver o saldo e as últimas movimentações.`,B('Transferir','swap','data-act="transfer"')+B('Nova conta','plus','data-act="newacc"','p'))}
+ return`${head('Dinheiro','Contas e cartões',`<b>${brl(tb)}</b> em ${cashAccs().length} conta${cashAccs().length===1?'':'s'}${ccList().length?` e ${ccList().length} cartão${ccList().length===1?'':'ões'} de crédito`:''}. Toque num cartão para virar e ver o saldo e as últimas movimentações.`,B('Transferir','swap','data-act="transfer"')+B('Nova conta','plus','data-act="newacc"','p'))}
  <div class="acg2">${S.accounts.map(a=>{const b=accBal(a.id),mv=S.tx.filter(t=>(t.acc===a.id||t.to===a.id)&&ymOf(t.date)===cur).length;return`<div class="accw" data-in><div class="tilt">${cardFace(a)}</div>
   <div class="accinfo">${isCC(a)?`<div><small>${esc(a.name)} · fatura de ${mN(fatOpen(a))}</small><b data-cnt="${fatOf(a,fatOpen(a)).v}" data-k="ac-${esc(a.id)}">${brl(fatOf(a,fatOpen(a)).v)}</b><small>vence ${dm(fatDue(a,fatOpen(a)))}${fatAvail(a)?` · ${brl(fatAvail(a).v)} de limite`:''} · <a href="#faturas" style="color:var(--accent)">ver faturas</a></small></div>`:`<div><small>${esc(a.name)}</small><b class="${b<0?'neg':''}" data-cnt="${b}" data-k="ac-${esc(a.id)}">${brl(b)}</b><small>${mv} movimentaç${mv===1?'ão':'ões'} em ${mShort(cur)}</small></div>`}<div class="hb">${B('','adj',`data-act="adj" data-id="${esc(a.id)}" title="Atualizar saldo" aria-label="Atualizar saldo"`,'sm')}${B('','list',`data-act="extrato" data-id="${esc(a.id)}" title="Extrato" aria-label="Extrato"`,'sm')}${B('','pen',`data-act="editacc" data-id="${esc(a.id)}" title="Editar" aria-label="Editar"`,'sm')}</div></div></div>`}).join('')}
  <button class="addc" type="button" data-act="newacc" data-in style="aspect-ratio:1.586">${ic('card')}Adicionar conta ou cartão</button></div>
@@ -1358,9 +1359,9 @@ const ccList=()=>S.accounts.filter(isCC);
 function fatAuto(a,ym){return S.tx.filter(t=>t.type==='out'&&t.acc===a.id&&ymOf(t.date)===ym&&!/^fatura/i.test(t.desc||'')).reduce((s,t)=>s+t.amount,0)}
 const mdiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
 function fatOfDate(a,d){let m=addM(d.slice(0,7),-1);for(let k=0;k<4;k++,m=addM(m,1))if(fatClose(a,m)>d)return m;return m}
-function ccTx(a){return S.tx.filter(t=>t.acc===a.id&&t.type==='out'&&t.cc)}
-function ccSum(a,ym){let s=0;for(const t of ccTx(a)){const n=Math.max(1,t.cc.n||1),k=mdiff(fatOfDate(a,t.date),ym);if(k>=0&&k<n)s+=t.amount/n}return Math.round(s*100)/100}
-function ccMonths(a){const o=new Set();ccTx(a).forEach(t=>{const m0=fatOfDate(a,t.date);for(let i=0;i<Math.max(1,t.cc.n||1);i++)o.add(addM(m0,i))});return[...o]}
+function ccTx(a){return S.tx.filter(t=>t.acc===a.id&&t.type==='out')}
+function ccSum(a,ym){let s=0;for(const t of ccTx(a)){const n=Math.max(1,(t.cc&&t.cc.n)||1),k=mdiff(fatOfDate(a,t.date),ym);if(k>=0&&k<n)s+=t.amount/n}return Math.round(s*100)/100}
+function ccMonths(a){const o=new Set();ccTx(a).forEach(t=>{const m0=fatOfDate(a,t.date);for(let i=0;i<Math.max(1,(t.cc&&t.cc.n)||1);i++)o.add(addM(m0,i))});return[...o]}
 function payFat(a,ym,v,from,desc,date){const f=fatOf(a,ym),full=v>=f.rest-.005,keys=['cfg'];let id=null;const d=date||today();
  if(from){id=uid();S.tx.push({id,ts:Date.now(),type:'tr',amount:v,cat:'_tr',acc:from,to:a.id,date:d,paid:true,desc:desc||`Pagamento fatura ${a.name}`,time:new Date().toTimeString().slice(0,5),fatPay:{ym}});keys.push(keyOfMonth(ymOf(d)))}
  else{const cur=((a.fat||{})[ym]||{});setFat(a,ym,{pg:Math.round(((+cur.pg||0)+v)*100)/100})}
@@ -1419,19 +1420,19 @@ const FAT_ACT=({
  newcc(){ACT.editacc(null,{kind:'credito'})},
  fatedit(id){const L=ccList();if(!L.length){ACT.newcc();return}let a=L.find(x=>x.id===id)||L[0];const cy=+today().slice(0,4),Y0=cy-1,Y1=Math.max(2030,cy+4);let yr=+fatOpen(a).slice(0,4);const st={};
   const get=(acc,m)=>{st[acc.id]=st[acc.id]||{};if(!st[acc.id][m]){const f=(acc.fat||{})[m]||{};st[acc.id][m]={v:typeof f.v==='number'?f.v:null,paid:!!f.paid}}return st[acc.id][m]};
-  const rows=()=>Array.from({length:12},(_,i)=>`${yr}-${pad(i+1)}`).map(m=>{const f=get(a,m),au=fatAuto(a,m);const op=fatOpen(a),cdm=fatClosedDue(a);return`<div class="fe-r ${m===op?'cur':''}"><span>${esc(mLabel(m).replace(/ \d{4}$/,''))}${m===op?' <em>atual</em>':m===cdm?' <em style="color:var(--warn)">fechada</em>':''}${au?`<small class="fe-cs">+ ${brl(au)} em compras lançadas</small>`:''}</span><input class="inp mono" inputmode="decimal" data-m="${m}" value="${f.v==null?'':fmtIn(f.v)}" placeholder="0,00" aria-label="Fatura de ${esc(mLabel(m))}"><label class="fe-p"><input type="checkbox" data-p="${m}" ${f.paid?'checked':''}>paga</label></div>`}).join('');
+  const rows=()=>Array.from({length:12},(_,i)=>`${yr}-${pad(i+1)}`).map(m=>{const f=get(a,m),au=ccSum(a,m);const op=fatOpen(a),cdm=fatClosedDue(a);return`<div class="fe-r ${m===op?'cur':''}"><span>${esc(mLabel(m).replace(/ \d{4}$/,''))}${m===op?' <em>atual</em>':m===cdm?' <em style="color:var(--warn)">fechada</em>':''}${au?`<small class="fe-cs">inclui ${brl(au)} lançados aqui</small>`:''}</span><input class="inp mono" inputmode="decimal" data-m="${m}" value="${f.v==null?(au?fmtIn(au):''):fmtIn(Math.round((f.v+au)*100)/100)}" placeholder="0,00" aria-label="Fatura de ${esc(mLabel(m))}"><label class="fe-p"><input type="checkbox" data-p="${m}" ${f.paid?'checked':''}>paga</label></div>`}).join('');
   const yrs=()=>Array.from({length:Y1-Y0+1},(_,i)=>Y0+i).map(y=>{const has=Array.from({length:12},(_,i)=>`${y}-${pad(i+1)}`).some(m=>{const f=get(a,m);return f.v!=null&&f.v>0});return`<button type="button" data-y="${y}" class="${y===yr?'on':''}">${y}${has?'<i class="fe-dot"></i>':''}</button>`}).join('');
   const draw=()=>{$('#feY').innerHTML=yrs();$('#feL').innerHTML=rows();const s=$('#feY .on');s&&s.scrollIntoView({inline:'center',block:'nearest'})};
-  openModal(mHead('Faturas por mês',`Use o <b>mês de vencimento</b>, igual ao app do banco (a fatura que vence em dezembro vai em dezembro). Dá para lançar até dezembro de ${Y1}. As compras que você lança no crédito já somam sozinhas.`)+`<form id="fef"><label class="fg"><span>Cartão</span><select class="sel" id="feAcc">${L.map(x=>`<option value="${esc(x.id)}" ${x.id===a.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  openModal(mHead('Faturas por mês',`Digite o <b>valor total</b> de cada fatura, igual ao app do banco, no <b>mês em que ela vence</b>. Dá para lançar até dezembro de ${Y1}. Daqui pra frente, as compras que você lançar no crédito somam sozinhas.`)+`<form id="fef"><label class="fg"><span>Cartão</span><select class="sel" id="feAcc">${L.map(x=>`<option value="${esc(x.id)}" ${x.id===a.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
    <div class="seg fe-ys" id="feY"></div><div class="fe" id="feL"></div>
    <details class="fe-par"><summary>${ic('plus')}Lançar compra parcelada</summary><div class="fe-pg"><label class="fg"><span>Valor da parcela</span><input class="inp mono" id="pV" inputmode="decimal" placeholder="0,00"></label><label class="fg"><span>Parcelas</span><input class="inp mono" id="pN" inputmode="numeric" placeholder="12"></label><label class="fg"><span>Primeira em</span><input class="inp" type="month" id="pM" value="${cur}" min="${Y0}-01" max="${Y1}-12"></label></div><button type="button" class="btn sm" id="pGo">${ic('check')}Somar nas faturas</button><div class="kf" id="pMsg">Soma a parcela no valor de cada mês (não substitui o que já está lá).</div></details>
    <div class="act"><button class="btn" type="button" data-x>Cancelar</button><button class="btn p" type="submit">${ic('check')}Salvar</button></div></form>`,m=>{
    draw();
-   $('#feL').oninput=$('#feL').onchange=e=>{const i=e.target;if(i.dataset.m){const v=parseBRL(i.value);get(a,i.dataset.m).v=i.value.trim()===''||isNaN(v)?null:v}else if(i.dataset.p)get(a,i.dataset.p).paid=i.checked};
+   $('#feL').oninput=$('#feL').onchange=e=>{const i=e.target;if(i.dataset.m){const v=parseBRL(i.value),au=ccSum(a,i.dataset.m);get(a,i.dataset.m).v=i.value.trim()===''||isNaN(v)?null:Math.round((v-au)*100)/100}else if(i.dataset.p)get(a,i.dataset.p).paid=i.checked};
    $('#feY').onclick=e=>{const b=e.target.closest('[data-y]');if(!b)return;sfx.click();yr=+b.dataset.y;draw();M.fromTo($$('#feL .fe-r'),{opacity:0,y:6},{opacity:1,y:0,duration:.3,stagger:.015,ease:'power2.out'})};
    $('#feAcc').onchange=e=>{a=L.find(x=>x.id===e.target.value);yr=+fatOpen(a).slice(0,4);draw()};
    $('#pGo').onclick=()=>{const v=parseBRL($('#pV').value),n=Math.min(120,parseInt($('#pN').value)||0),m0=$('#pM').value;if(isNaN(v)||v<=0||n<1||!/^\d{4}-\d{2}$/.test(m0)){sfx.bad();$('#pMsg').textContent='Preencha o valor, o número de parcelas e o mês da primeira.';return}
-    for(let k=0;k<n;k++){const mm=addM(m0,k);if(+mm.slice(0,4)>Y1)break;const f=get(a,mm),base=f.v!=null?f.v:fatAuto(a,mm);f.v=Math.round((base+v)*100)/100}
+    for(let k=0;k<n;k++){const mm=addM(m0,k);if(+mm.slice(0,4)>Y1)break;const f=get(a,mm),base=f.v!=null?f.v:0;f.v=Math.round((base+v)*100)/100}
     const last=addM(m0,n-1);sfx.done();$('#pMsg').textContent=`${n}x de ${brl(v)} somadas de ${mLabel(m0)} a ${mLabel(last)}. Confira e toque em Salvar.`;yr=+m0.slice(0,4);draw()};
    $('[data-x]',m).onclick=closeModal;setTimeout(()=>{const i=$(`#feL [data-m="${fatOpen(a)}"]`);i&&(i.focus(),i.scrollIntoView({block:'center'}))},90);
    $('#fef').onsubmit=e=>{e.preventDefault();snapshot();Object.entries(st).forEach(([id,o])=>{const x=S.accounts.find(y=>y.id===id);Object.entries(o).forEach(([k,f])=>setFat(x,k,{v:f.v==null?undefined:f.v,paid:f.paid}))});persist(['cfg']);after('Faturas salvas')}})},
@@ -1478,7 +1479,7 @@ function chrome(){window.__tbPlace&&setTimeout(window.__tbPlace,0);$$('.nl').for
  const lb=$('#late');if(late.length){lb.hidden=false;lb.className='pillw b';lb.textContent=`${late.length} conta${late.length>1?'s':''} atrasada${late.length>1?'s':''}`}else if(pc){lb.hidden=false;lb.className='pillw';lb.textContent=`${pc} pendente${pc>1?'s':''}`}else lb.hidden=true;
  const tm=today().slice(0,7),ms=monthSums(tm),bc=S.cats.filter(c=>c.kind==='out'&&c.budget>0),bud=bc.reduce((a,c)=>a+c.budget,0),bs=bc.reduce((a,c)=>a+(byCat(tm,'out').find(x=>x.c.id===c.id)?.v||0),0);
  const s2=safeToSpend();$('#mcard').innerHTML=S.accounts.length?`<div class="r"><span>Pode gastar hoje</span></div><div style="font-size:24px;letter-spacing:-.02em;margin:2px 0 2px">${brl0(s2.v)}</div><small style="white-space:normal;display:block;line-height:1.35">${s2.mode==='mes'?`${brl0(Math.max(0,s2.left))} livres do que entrou em ${mShort(today().slice(0,7))}`:`${brl0(Math.max(0,s2.left))} disponíveis`} · ${s2.days} dia${s2.days>1?'s':''} até o fim do mês${s2.bills?` · já desconta ${brl0(s2.bills)} em contas`:''}</small>`:`<div class="r"><span>Pode gastar hoje</span></div><small>crie uma conta para calcular</small>`;
- $('#orgSub').textContent=S.accounts.length?`${S.accounts.length} conta${S.accounts.length>1?'s':''} · ${brl0(totalBal())}`:'Finanças pessoais';
+ $('#orgSub').textContent=S.accounts.length?`${cashAccs().length} conta${cashAccs().length===1?'':'s'} · ${brl0(totalBal())}`:'Finanças pessoais';
  setSync(P.mode==='db'?(P.dirty.size?'busy':P.loaded?'ok':'loc'):'loc')}
 function mountEl(el,pg,enter,dir){ROs.forEach(r=>r.disconnect());ROs=[];pg.mount(el,enter,dir);counts(el,enter);grow(el,enter);DEMO&&$('#exD')&&($('#exD').onclick=endDemo);bindRows(el)}
 function go(p,quiet){if(!PAGES[p])p='visao';if(p===view&&curEl)return;closeDrawer();view=p;if(location.hash!=='#'+p)history.replaceState(null,'','#'+p);
